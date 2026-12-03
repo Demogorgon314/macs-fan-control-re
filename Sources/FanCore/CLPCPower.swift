@@ -5,36 +5,38 @@ import IOKit
 /// and powermetrics has no CLPC path. Report IDs are `(index << 32) | key`, with
 /// keys extracted from Apple firmware by macmon's CLPC discovery:
 /// https://github.com/vladkens/macmon/blob/main/docs/clpc-discovery.md
-/// Restrict them to the OS releases whose layouts were extracted.
+/// Restrict them to the OS releases whose layouts were extracted: every indexed
+/// build from 27.0 through 27.2.1 keeps the same full IDs.
 enum CLPCPower {
-    private static let keys: [String: (cpu: UInt32, gpu: UInt32, ane: UInt32)] = [
-        "AppleT6000CLPCv3": (0x4747_9059, 0x4519_bf1e, 0x9aaa_17f8),
-        "AppleT6002CLPC": (0xb501_816b, 0x9e2c_3e8b, 0x14d5_a574),
-        "AppleT6020CLPC": (0xe301_cd75, 0x8f34_cc7a, 0x7415_fb0f),
-        "AppleT6022CLPC": (0x76f5_fd21, 0x9062_4499, 0x3c09_7307),
-        "AppleT6030CLPC": (0xbe03_a01a, 0x472d_6c9c, 0xb899_0c38),
-        "AppleT6031CLPC": (0xd81e_0084, 0x1085_f98b, 0x313a_3be1),
-        "AppleT6032CLPC": (0xf4a2_1308, 0x85e8_0513, 0x63dc_8e25),
-        "AppleT6041CLPC": (0x263c_f1f0, 0x22e4_cf59, 0x7849_fb5c),
-        "AppleT6050CLPC": (0xd3ab_60bb, 0x27cd_4ce5, 0x8c0f_1c59),
-        "AppleT6050dCLPC": (0x18b3_010e, 0xedec_a11a, 0x188b_d883),
-        "AppleT8103CLPCv3": (0x2cdd_31f2, 0x21be_cf42, 0x0667_fb81),
-        "AppleT8112CLPC": (0xb543_5137, 0x638d_9d52, 0xea08_9c36),
-        "AppleT8122CLPC": (0x54b5_1c99, 0xce2d_d9dc, 0x960a_fe2f),
-        "AppleT8132CLPC": (0x4a85_4d94, 0x3b3e_3b79, 0x1ff4_a9ec),
-        "AppleT8140CLPC": (0x9bf5_4436, 0xef70_589c, 0x569d_941b),
-        "AppleT8142CLPC": (0x4370_8744, 0x6a01_0933, 0xbc5e_fdf0),
-        "AppleT8152CLPC": (0x485d_4bfc, 0x1178_4654, 0x9380_c6bb)
+    private static let keys: [String: (cpu: UInt32, gpu: UInt32, ane: UInt32, dram: UInt32)] = [
+        "AppleT6000CLPCv3": (0x4747_9059, 0x4519_bf1e, 0x9aaa_17f8, 0xd6ca_0cfb),
+        "AppleT6002CLPC": (0xb501_816b, 0x9e2c_3e8b, 0x14d5_a574, 0x7670_4b08),
+        "AppleT6020CLPC": (0xe301_cd75, 0x8f34_cc7a, 0x7415_fb0f, 0x2624_4bb6),
+        "AppleT6022CLPC": (0x76f5_fd21, 0x9062_4499, 0x3c09_7307, 0xe8f2_ddf9),
+        "AppleT6030CLPC": (0xbe03_a01a, 0x472d_6c9c, 0xb899_0c38, 0x2380_9c0f),
+        "AppleT6031CLPC": (0xd81e_0084, 0x1085_f98b, 0x313a_3be1, 0x65ff_699d),
+        "AppleT6032CLPC": (0xf4a2_1308, 0x85e8_0513, 0x63dc_8e25, 0x63dc_aae5),
+        "AppleT6041CLPC": (0x263c_f1f0, 0x22e4_cf59, 0x7849_fb5c, 0xfe93_2624),
+        "AppleT6050CLPC": (0xd3ab_60bb, 0x27cd_4ce5, 0x8c0f_1c59, 0xf3c8_1737),
+        "AppleT6050dCLPC": (0x18b3_010e, 0xedec_a11a, 0x188b_d883, 0xa331_96f9),
+        "AppleT8103CLPCv3": (0x2cdd_31f2, 0x21be_cf42, 0x0667_fb81, 0xc0c2_0839),
+        "AppleT8112CLPC": (0xb543_5137, 0x638d_9d52, 0xea08_9c36, 0x8b6e_0faa),
+        "AppleT8122CLPC": (0x54b5_1c99, 0xce2d_d9dc, 0x960a_fe2f, 0x0b96_41d3),
+        "AppleT8132CLPC": (0x4a85_4d94, 0x3b3e_3b79, 0x1ff4_a9ec, 0x9a44_d225),
+        "AppleT8140CLPC": (0x9bf5_4436, 0xef70_589c, 0x569d_941b, 0x035f_5005),
+        "AppleT8142CLPC": (0x4370_8744, 0x6a01_0933, 0xbc5e_fdf0, 0xe136_33aa),
+        "AppleT8152CLPC": (0x485d_4bfc, 0x1178_4654, 0x9380_c6bb, 0xe17c_13bf)
     ]
 
     /// Energy Model-compatible channel names so PowerChannelRole classifies them.
     static func reports(bundle: String, version: OperatingSystemVersion) -> [(id: UInt64, name: String)]? {
         let prefix = "com.apple.driver."
         guard bundle.hasPrefix(prefix), let key = keys[String(bundle.dropFirst(prefix.count))],
-              version.majorVersion == 27, version.minorVersion == 0,
-              (0...1).contains(version.patchVersion) else { return nil }
+              version.majorVersion == 27,
+              (version.minorVersion, version.patchVersion) <= (2, 1) else { return nil }
         func id(_ index: UInt64, _ key: UInt32) -> UInt64 { index << 32 | UInt64(key) }
-        return [(id(16, key.cpu), "CPU Energy"), (id(25, key.gpu), "GPU Energy"), (id(24, key.ane), "ANE")]
+        return [(id(16, key.cpu), "CPU Energy"), (id(25, key.gpu), "GPU Energy"), (id(24, key.ane), "ANE"),
+                (id(26, key.dram), "DRAM")]
     }
 
     static func channels() -> CFMutableDictionary? {

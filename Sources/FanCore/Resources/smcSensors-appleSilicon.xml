@@ -243,6 +243,10 @@
       <smc name="Tg12" type="gpu">GPU Cluster 2</smc>
     </group>
   </modelMatch>
+  <!-- Mac17,8 (MacBookPro22,4, M5 Pro: 6 super + 12 performance cores) / macOS 27.2.1: isolated loads confirmed
+       these keys. Six fg threads raise Tp +16-17 °C (Tm +7-9), 18 threads raise Tm +13-15 °C, Metal-only
+       load raises Tg +11-12 °C (CPU loads +6). Tp1I/Tp1g (+10 °C under super-core load) and Tg1x
+       (+7 °C under GPU load, +6 under CPU loads) do not behave like core or cluster sensors on this model. -->
   <modelMatch models="MacBookPro22,2+">
     <group name="CPU Core Average" hideSensors="0">
       <smc name="Tm04" type="cpu">CPU Performance Core 1</smc>
@@ -263,14 +267,20 @@
       <smc name="Tp0a" type="cpu">CPU Super Core 4</smc>
       <smc name="Tp0j" type="cpu">CPU Super Core 5</smc>
       <smc name="Tp0u" type="cpu">CPU Super Core 6</smc>
-      <smc name="Tp1I" type="cpu">CPU Super Core 7</smc>
-      <smc name="Tp1g" type="cpu">CPU Super Core 8</smc>
     </group>
     <group name="GPU Cluster Average" hideSensors="0">
       <smc name="Tg08" type="gpu">GPU Cluster 1</smc>
       <smc name="Tg12" type="gpu">GPU Cluster 2</smc>
-      <smc name="Tg1x" type="gpu">GPU Cluster 3</smc>
       <smc name="Tg29" type="gpu">GPU Cluster 4</smc>
+    </group>
+  </modelMatch>
+  <modelMatch models="MacBookPro22,2;MacBookPro22,3;MacBookPro22,5+">
+    <group name="CPU Core Average" hideSensors="0">
+      <smc name="Tp1I" type="cpu">CPU Super Core 7</smc>
+      <smc name="Tp1g" type="cpu">CPU Super Core 8</smc>
+    </group>
+    <group name="GPU Cluster Average" hideSensors="0">
+      <smc name="Tg1x" type="gpu">GPU Cluster 3</smc>
     </group>
   </modelMatch>
   <modelMatch models="MacStudio3,2">

@@ -14,6 +14,20 @@ final class SMCCompatibilityTests: XCTestCase {
         }
     }
 
+    func testM5ProCatalogExcludesKeysThatFailedLoadVerification() {
+        let unverified = ["Tp1I", "Tp1g", "Tg1x"]
+        let m5Pro = SensorCatalog(model: "Mac17,8")
+        XCTAssertEqual(m5Pro.groups["CPU Core Average"]?.filter { $0.hasPrefix("Tp") }.count, 6)
+        XCTAssertEqual(m5Pro.groups["CPU Core Average"]?.filter { $0.hasPrefix("Tm") }.count, 12)
+        XCTAssertEqual(m5Pro.groups["GPU Cluster Average"], ["Tg08", "Tg12", "Tg29"])
+        for key in unverified { XCTAssertNil(m5Pro.sensors[key], key) }
+        for model in ["Mac17,9", "Mac17,7", "Mac17,6"] {
+            let catalog = SensorCatalog(model: model)
+            for key in unverified { XCTAssertNotNil(catalog.sensors[key], "\(model) \(key)") }
+            XCTAssertEqual(catalog.groups["CPU Core Average"]?.count, 20, model)
+        }
+    }
+
     func testMissingAppleSiliconFamiliesUseDiscoveryWithoutIntelMislabeling() {
         for model in ["Macmini9,1", "MacBookPro17,1", "MacBookAir10,1", "iMac21,1", "Mac99,1"] {
             let catalog = SensorCatalog(model: model)

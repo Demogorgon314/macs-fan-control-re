@@ -8,16 +8,23 @@ final class FanCoreTests: XCTestCase {
         let driver = "com.apple.driver.AppleT8152CLPC"
         let supported = OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 1)
         let reports = try XCTUnwrap(CLPCPower.reports(bundle: driver, version: supported))
-        XCTAssertEqual(reports.map(\.id), [0x0000_0010_485d_4bfc, 0x0000_0019_1178_4654, 0x0000_0018_9380_c6bb])
-        XCTAssertEqual(reports.map { PowerChannelRole.classify($0.name)?.role }, [.cpu, .gpu, .ane])
+        XCTAssertEqual(reports.map(\.id), [0x0000_0010_485d_4bfc, 0x0000_0019_1178_4654, 0x0000_0018_9380_c6bb, 0x0000_001a_e17c_13bf])
+        XCTAssertEqual(reports.map { PowerChannelRole.classify($0.name)?.role }, [.cpu, .gpu, .ane, .dram])
         XCTAssertEqual(CLPCPower.reports(bundle: "com.apple.driver.AppleT8112CLPC", version: supported)?.map(\.id),
-                       [0x0000_0010_b543_5137, 0x0000_0019_638d_9d52, 0x0000_0018_ea08_9c36], "M2 IDs from macmon's 27.0.1 catalog")
+                       [0x0000_0010_b543_5137, 0x0000_0019_638d_9d52, 0x0000_0018_ea08_9c36, 0x0000_001a_8b6e_0faa], "M2 IDs from macmon's catalog")
+        XCTAssertEqual(CLPCPower.reports(bundle: "com.apple.driver.AppleT8142CLPC", version: supported)?.last?.id,
+                       0x0000_001a_e136_33aa, "M5 DRAM ID from macmon's 27.2 runtime test")
         XCTAssertNil(CLPCPower.reports(bundle: "com.apple.driver.AppleUnknownCLPC", version: supported))
         XCTAssertNil(CLPCPower.reports(bundle: "AppleT8152CLPC", version: supported))
+        for (minor, patch) in [(0, 0), (0, 2), (1, 0), (2, 0), (2, 1)] {
+            let version = OperatingSystemVersion(majorVersion: 27, minorVersion: minor, patchVersion: patch)
+            XCTAssertEqual(CLPCPower.reports(bundle: "com.apple.driver.AppleT6050CLPC", version: version)?.map(\.id),
+                           [0x0000_0010_d3ab_60bb, 0x0000_0019_27cd_4ce5, 0x0000_0018_8c0f_1c59, 0x0000_001a_f3c8_1737], "M5 Pro IDs, unchanged through 27.2.1")
+        }
         for version in [
             OperatingSystemVersion(majorVersion: 26, minorVersion: 6, patchVersion: 2),
-            OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 2),
-            OperatingSystemVersion(majorVersion: 27, minorVersion: 1, patchVersion: 0),
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 2),
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0),
             OperatingSystemVersion(majorVersion: 28, minorVersion: 0, patchVersion: 0)
         ] {
             XCTAssertNil(CLPCPower.reports(bundle: driver, version: version), "Do not reuse opaque counter IDs on unverified OS layouts")
@@ -110,6 +117,11 @@ final class FanCoreTests: XCTestCase {
         primary.name = "ANE Power"; fallback.name = "ANE Power"
         XCTAssertFalse(try merged().isVisibleByDefault, "Unverified CLPC ANE remains hidden during fallback")
         XCTAssertFalse(try XCTUnwrap(PowerChannelRole.mergeSources(energyModel: [], clpc: [fallback]).first).isVisibleByDefault)
+
+        primary.name = "DRAM Power"; fallback.name = "DRAM Power"; primary.value = 0
+        fallback.value = 1.5
+        XCTAssertEqual(try merged().value, 1.5, "CLPC DRAM replaces a frozen Energy Model DRAM counter")
+        XCTAssertTrue(try merged().isVisibleByDefault)
     }
 
     func testMaximumTemperatureUsesCurrentRawReadingsAndSeparatesFamilies() throws {

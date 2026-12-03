@@ -61,7 +61,7 @@ enum PowerChannelRole: String, CaseIterable {
         return result
     }
 
-    /// On macOS 27, Energy Model CPU/ANE counters can stay visible but stop
+    /// On macOS 27, Energy Model CPU/ANE/DRAM counters can stay visible but stop
     /// updating without Apple's `com.apple.private.pmgr.nrg.reporting`
     /// entitlement, which reads as a valid idle zero. Prefer valid CLPC values
     /// (including idle zero), as macmon does, but keep the Energy Model
